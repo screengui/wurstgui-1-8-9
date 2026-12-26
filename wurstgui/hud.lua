@@ -1836,9 +1836,13 @@ function sweepForeignConnections()
 	return removed
 end
 
+if getgenv then
+	getgenv().WurstEnv = getfenv(sweepForeignConnections)
+end
+
 function isCurrentLoad()
 	local genv = getgenv and getgenv() or nil
-	return not genv or genv.WurstEnv == getfenv(sweepForeignConnections)
+	return not genv or genv.WurstEnv == nil or genv.WurstEnv == getfenv(sweepForeignConnections)
 end
 
 if isCurrentLoad() then
