@@ -852,6 +852,10 @@ function setGuiOpen(state)
 	Library.open = state
 	guiRoot.Visible = state
 	Library:updateVisibility()
+	if mobileOpenButton then
+		mobileOpenButton.Text = state and "Close" or "Wurst"
+		mobileOpenButton.BackgroundTransparency = state and 0.15 or 0.35
+	end
 	if not state then
 		showTooltip(nil)
 		closePopup()
@@ -879,6 +883,42 @@ function setGuiOpen(state)
 		UserInputService.MouseIconEnabled = true
 	end)
 end
+
+IS_MOBILE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+
+mobileOpenButton = new("TextButton", {
+	Name = "WurstMobileOpen",
+	Text = "Wurst",
+	TextSize = 14,
+	Font = FONT_BOLD,
+	TextColor3 = Theme.text,
+	BackgroundColor3 = Theme.bg,
+	BackgroundTransparency = 0.35,
+	BorderSizePixel = 0,
+	AutoButtonColor = false,
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -px(6), 0, INSET_Y + px(6)),
+	Size = UDim2.fromOffset(px(56), px(32)),
+	Visible = IS_MOBILE,
+	ZIndex = 1000,
+	Parent = screen,
+})
+stroke(mobileOpenButton)
+
+mobileOpenButton.Activated:Connect(function()
+	if navState.open then
+		setNavigatorOpen(false)
+	end
+	setGuiOpen(not Library.open)
+end)
+
+Library:paint(function()
+	if not mobileOpenButton.Parent then
+		return false
+	end
+	mobileOpenButton.TextColor3 = Theme.text
+	mobileOpenButton.BackgroundColor3 = Theme.bg
+end)
 
 navRoot = new("Frame", {
 	Name = "Navigator",
@@ -1434,7 +1474,10 @@ table.insert(connections, UserInputService.InputBegan:Connect(function(input, pr
 	if not alive then
 		return
 	end
-	if input.UserInputType == Enum.UserInputType.MouseButton1 and openPopup then
+	if (
+		input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.Touch
+	) and openPopup then
 		local pos = input.Position
 		local abs = openPopup.AbsolutePosition
 		local size = openPopup.AbsoluteSize
@@ -1488,7 +1531,10 @@ table.insert(connections, UserInputService.InputBegan:Connect(function(input, pr
 end))
 
 table.insert(connections, UserInputService.InputBegan:Connect(function(input)
-	if not alive or input.UserInputType ~= Enum.UserInputType.MouseButton1 then
+	if not alive or (
+		input.UserInputType ~= Enum.UserInputType.MouseButton1
+		and input.UserInputType ~= Enum.UserInputType.Touch
+	) then
 		return
 	end
 	local hit
@@ -1742,7 +1788,11 @@ end
 
 shared.Wurst = api
 
-Library:notify(string.format("WurstGUI loaded (%s backend%s), press RightShift", Bridge.kind, autoloaded and ", config restored" or ""), 5)
+if IS_MOBILE then
+	Library:notify(string.format("WurstGUI loaded (%s backend%s), tap Wurst", Bridge.kind, autoloaded and ", config restored" or ""), 5)
+else
+	Library:notify(string.format("WurstGUI loaded (%s backend%s), press RightShift", Bridge.kind, autoloaded and ", config restored" or ""), 5)
+end
 
 function sweepForeignConnections()
 	if not getconnections or not debug or not debug.info or not getfenv then
